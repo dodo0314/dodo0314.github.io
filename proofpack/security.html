@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Security &amp; Trust Architecture — ProofPack Audit Evidence Suite</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand-row">
+        <a class="brand" href="./index.html">
+          <span class="mark">PP</span>
+          <div>
+            <p class="brand-title">ProofPack Audit Evidence Suite</p>
+            <p class="brand-sub">Security &amp; Trust Architecture</p>
+          </div>
+        </a>
+        <span class="badge">RUNS ON ATLASSIAN · ZERO-EGRESS</span>
+      </div>
+      <nav>
+        <a href="./index.html">Overview</a>
+        <a class="active" href="./security.html">Security &amp; Trust</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./eula.html">EULA &amp; Terms</a>
+        <a href="./support.html">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="card">
+        <h1>Security &amp; Trust Architecture</h1>
+        <p class="meta">
+          <strong>Architecture Tier:</strong> Zero External Egress (<code>Runs on Atlassian</code> Eligible) ·
+          <strong>Runtime:</strong> Atlassian Forge <code>nodejs24.x</code> (<code>arm64</code>, 512 MB)
+        </p>
+
+        <h2>1. Minimal Strictly Read-Only Jira Scopes</h2>
+        <p>ProofPack requests only 3 read-only Jira/JSM OAuth 2.0 scopes plus app-scoped Forge KVS storage:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>OAuth 2.0 Scope</th>
+              <th>Purpose</th>
+              <th>Mutates Jira Data?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>read:jira-work</code></td>
+              <td>Bounded JQL extraction (<code>/search/jql</code>), IPE count (<code>/search/approximate-count</code>), status &amp; issue-type changelogs (<code>/changelog/bulkfetch</code>), remote links (<code>/remotelink</code>), project roles/statuses, global <code>ADMINISTER</code> checks (<code>/mypermissions</code>), and server-side remediation ticket closure checks.</td>
+              <td><strong>No</strong></td>
+            </tr>
+            <tr>
+              <td><code>read:jira-user</code></td>
+              <td>Paginated site user roster, per-user group memberships, and active/inactive verification (<code>/users/search</code>, <code>/user/groups</code>, <code>/user/bulk</code>, <code>/myself</code>) for Quarterly UAR—without requesting administrative write scope (<code>manage:jira-configuration</code>).</td>
+              <td><strong>No</strong></td>
+            </tr>
+            <tr>
+              <td><code>read:servicedesk-request</code></td>
+              <td>Reading JSM Change Approval decisions (<code>/rest/servicedeskapi/request/{key}/approval</code>).</td>
+              <td><strong>No</strong></td>
+            </tr>
+            <tr>
+              <td><code>storage:app</code></td>
+              <td>Storing audit configuration, chunked UAR snapshots, per-grant review decisions with revision history, AI System Register, append-only Export Attestation Ledger, and per-site Ed25519 signing keys (<code>kvs.setSecret</code>) inside Forge KVS.</td>
+              <td>App-scoped KVS only</td>
+            </tr>
+          </tbody>
+        </table>
+        <p><strong>No <code>write:jira-work</code> or <code>manage:jira-configuration</code></strong> scope is requested. <code>permissions.external</code> is intentionally omitted from <code>manifest.yml</code>.</p>
+
+        <h2>2. Strict RBAC &amp; Anti-Evasion Controls</h2>
+        <ul>
+          <li><strong>Global Admin Configuration Lock:</strong> <code>saveConfig</code> requires Jira Global Administrator (<code>ADMINISTER</code> only—never <code>ADMINISTER_PROJECT</code>).</li>
+          <li><strong>Read &amp; Write Allowlist Protection:</strong> Sensitive UAR snapshots, AI Register records, and the Export Ledger are restricted to Jira Global Administrators or explicitly allowlisted reviewer Account IDs (<code>authorizedReviewerAccountIds</code>).</li>
+          <li><strong>Server-Enforced UAR Controls:</strong> <code>reviewerAccountId</code> is stamped exclusively from Forge's verified <code>context.accountId</code>; privileged self-review (<code>UAR-01</code>) blocks both <code>APPROVE</code> and <code>EXCEPTION</code> on the caller's own privileged grants; remediation tickets on <code>REVOKE_REQUIRED</code> are live-verified against Jira (<code>statusCategory.key === "done"</code>); snapshots use server-generated immutable random IDs and SHA-256 sealing.</li>
+          <li><strong>Change Audit Anti-Evasion Controls:</strong>
+            <ul>
+              <li>Rejects automated/bot accounts (<code>accountType === "app"</code>) from counting as independent human approvers and includes the actual deployer in SoD checks.</li>
+              <li>Retains deployed issues later changed to Canceled/Declined/Duplicate and flags <code>RULE-07-POST-DEPLOY-CANCELED</code>.</li>
+              <li>Scans non-Change issues updated in-window via <code>/changelog/bulkfetch</code> (<code>fieldIds: ["status", "issuetype"]</code>) to recover deployed Changes reclassified to <code>Task</code>/<code>Story</code> and flags <code>RULE-08-RECLASSIFIED-ISSUE-TYPE</code>.</li>
+            </ul>
+          </li>
+          <li><strong>Fail-Closed Licensing:</strong> In <code>PRODUCTION</code>, resolver operations fail closed when Marketplace license status is inactive or missing.</li>
+        </ul>
+
+        <h2>3. Cryptographic Integrity &amp; Honest Threat Model</h2>
+        <ul>
+          <li><strong>Asymmetric Ed25519 Post-Export Attestation:</strong> Every exported ZIP embeds <code>SHA256SUMS.txt</code>, server-signed <code>ATTESTATION.json</code> (Ed25519 over canonical JSON covering sorted <code>sampleIssueKeys</code>), <code>PUBLIC_KEY.pem</code>, <code>verify.mjs</code>, and <code>VERIFY_OFFLINE.txt</code>. Keys are stored per <code>keyId</code> to prevent cold-start race mismatches, and fingerprints are SHA-256 digests of SPKI DER bytes (CRLF-safe).</li>
+          <li><strong>Pinned-Fingerprint Offline Verification:</strong> External CPA auditors without Jira access verify archive integrity offline by observing the site's SPKI DER SHA-256 fingerprint live on the Jira ProofPack screen during an audit walkthrough and passing it as the required CLI argument to <code>node verify.mjs &lt;fingerprint&gt;</code> (rejecting forged self-signed keypairs).</li>
+        </ul>
+
+        <div class="callout">
+          <strong>Explicit Architectural &amp; Platform Boundaries:</strong>
+          <ul>
+            <li><strong>What Attestation Proves:</strong> (1) Archive files were not altered after export, (2) which authenticated Atlassian Account ID exported the pack and when (UTC), and (3) exact match with the site's append-only Forge KVS export ledger (<code>manifestSha256</code>, JQL, audit period, sampling seed).</li>
+            <li><strong>What Attestation Does Not Prove:</strong> Large Jira extractions execute in the authorized user's browser session (staying within Forge's 25s / 500 KB resolver limits), so the server signs the manifest submitted at export time rather than independently re-querying Jira. Auditors should cross-check IPE counts and sample tickets directly in Jira during walkthroughs per AICPA AT-C 205 practice.</li>
+            <li><strong>Issue Deletion &amp; Cross-Project Moves:</strong> Because ProofPack is strictly read-only, it cannot prevent or reconstruct issues that are permanently deleted or moved out of the audited Jira project. Customers must restrict Jira <code>Delete Issues</code> and <code>Move Issues</code> permissions in Jira Permission Schemes and review Jira's native Admin Audit Log alongside ProofPack's Quarterly UAR.</li>
+          </ul>
+        </div>
+
+        <h2>4. Export Hardening</h2>
+        <ul>
+          <li>All CSV exports neutralize OWASP spreadsheet formula injection (<code>=</code>, <code>+</code>, <code>-</code>, <code>@</code>) and include a UTF-8 BOM.</li>
+          <li>Multi-page Unicode/Korean PDFs bundle the SIL OFL-licensed <code>NanumGothic-Regular.ttf</code> font (with <code>OFL_NanumGothic.txt</code>) inside the Custom UI package—zero external font CDN requests—and abort rather than silently corrupting Unicode characters.</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      &copy; 2026 RegOps · ProofPack Audit Evidence Suite ·
+      <a href="./index.html">Overview</a> ·
+      <a href="./privacy.html">Privacy Policy</a> ·
+      <a href="./eula.html">EULA</a> ·
+      <a href="./support.html">Support</a>
+    </div>
+  </footer>
+</body>
+</html>

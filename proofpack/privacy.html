@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Privacy Policy — ProofPack Audit Evidence Suite</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand-row">
+        <a class="brand" href="./index.html">
+          <span class="mark">PP</span>
+          <div>
+            <p class="brand-title">ProofPack Audit Evidence Suite</p>
+            <p class="brand-sub">Privacy Policy</p>
+          </div>
+        </a>
+        <span class="badge">RUNS ON ATLASSIAN · ZERO-EGRESS</span>
+      </div>
+      <nav>
+        <a href="./index.html">Overview</a>
+        <a href="./security.html">Security &amp; Trust</a>
+        <a class="active" href="./privacy.html">Privacy Policy</a>
+        <a href="./eula.html">EULA &amp; Terms</a>
+        <a href="./support.html">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="card">
+        <h1>Privacy Policy</h1>
+        <p class="meta">
+          <strong>Effective Date:</strong> December 6, 2026 ·
+          <strong>Publisher:</strong> RegOps (Atlassian Marketplace Partner) ·
+          <strong>Product:</strong> ProofPack Audit Evidence Suite for Jira Cloud &amp; Jira Service Management
+        </p>
+
+        <h2>1. Zero-Egress Architecture ("Runs on Atlassian")</h2>
+        <p>ProofPack is built exclusively on the <strong>Atlassian Forge</strong> platform and is designed to qualify for the <strong>Runs on Atlassian</strong> program.</p>
+        <ul>
+          <li><strong>No External Servers:</strong> RegOps operates zero external backend servers, databases, or cloud infrastructure for ProofPack.</li>
+          <li><strong>No External Data Transmission:</strong> <code>manifest.yml</code> declares <strong>zero</strong> <code>permissions.external.fetch</code> endpoints and zero remote backends. No Jira issues, user directories, access snapshots, or exported audit packs ever leave Atlassian Cloud.</li>
+          <li><strong>No Third-Party AI / LLM APIs:</strong> All control evaluations, Type II sampling, access diffs, and PDF/CSV/ZIP/SHA-256 exports execute deterministically inside the user's browser session and Atlassian-hosted Forge runtime.</li>
+        </ul>
+
+        <h2>2. Data Processed and Stored</h2>
+        <p>ProofPack accesses Jira and JSM data strictly on demand when an authorized user initiates an audit scan or access snapshot, using strictly read-only scopes:</p>
+        <table>
+          <thead>
+            <tr>
+              <th>Scope</th>
+              <th>Data Accessed / Stored</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>read:jira-work</code></td>
+              <td>Reads issue metadata, status and issue-type changelogs, remote links, project roles/statuses, and global admin permission checks.</td>
+            </tr>
+            <tr>
+              <td><code>read:jira-user</code></td>
+              <td>Reads site user rosters, per-user group memberships (<code>/users/search</code>, <code>/user/groups</code>), and active/inactive account status for Quarterly User Access Reviews (UAR). No write or configuration-management scopes are requested.</td>
+            </tr>
+            <tr>
+              <td><code>read:servicedesk-request</code></td>
+              <td>Reads Jira Service Management (JSM) change approval decisions on change requests.</td>
+            </tr>
+            <tr>
+              <td><code>storage:app</code></td>
+              <td>Stores audit configuration presets, chunked UAR snapshots, per-grant UAR review decisions with revision history, the ISO 42001 AI System Register, an append-only Export Attestation Ledger, and a per-site Ed25519 private signing key (<code>kvs.setSecret</code>) exclusively inside <strong>Atlassian-managed Forge Key-Value Storage (KVS)</strong> isolated to your Atlassian site.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>3. Access Controls &amp; Privacy Minimization</h2>
+        <ul>
+          <li>Audit configuration changes require Jira Global Administrator (<code>ADMINISTER</code>) permission.</li>
+          <li>Access to stored UAR snapshots (which include user display names, emails where visible to the caller, and group grants), the AI System Register, and the Export Ledger is restricted to Jira Global Administrators and explicitly allowlisted reviewer Account IDs.</li>
+          <li>ProofPack does not inject third-party analytics, cookies, or advertising trackers into the Jira UI.</li>
+        </ul>
+
+        <h2>4. Data Retention, Residency &amp; Deletion</h2>
+        <ul>
+          <li>All stored data resides exclusively within your Atlassian site's Forge app storage and inherits Atlassian Cloud's encryption at rest, encryption in transit, data residency, and lifecycle policies.</li>
+          <li>Users can delete AI System Register entries or update configurations inside the app at any time.</li>
+          <li>Uninstalling ProofPack from your Jira site terminates app access immediately; Atlassian purges app-scoped Forge KVS storage in accordance with Atlassian Cloud's data retention policies.</li>
+        </ul>
+
+        <h2>5. Sub-Processors</h2>
+        <p><strong>None.</strong> Because ProofPack executes 100% on Atlassian Forge with zero external egress, RegOps uses zero external sub-processors to process Customer Data.</p>
+
+        <h2>6. Contact &amp; Privacy Requests</h2>
+        <p>
+          For privacy inquiries, data deletion questions, or GDPR/CCPA requests, please contact us via the
+          <a href="./support.html">ProofPack Support &amp; Contact page</a>.
+        </p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      &copy; 2026 RegOps · ProofPack Audit Evidence Suite ·
+      <a href="./index.html">Overview</a> ·
+      <a href="./security.html">Security &amp; Trust</a> ·
+      <a href="./eula.html">EULA</a> ·
+      <a href="./support.html">Support</a>
+    </div>
+  </footer>
+</body>
+</html>

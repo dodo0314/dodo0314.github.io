@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ProofPack Audit Evidence Suite — Trust Center &amp; Documentation</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <div class="brand-row">
+        <a class="brand" href="./index.html">
+          <span class="mark">PP</span>
+          <div>
+            <p class="brand-title">ProofPack Audit Evidence Suite</p>
+            <p class="brand-sub">Zero-Egress SOC 2, ISO/IEC 27001, ISO/IEC 42001 &amp; EU AI Act Evidence for Jira &amp; JSM</p>
+          </div>
+        </a>
+        <span class="badge">RUNS ON ATLASSIAN · ZERO-EGRESS</span>
+      </div>
+      <nav>
+        <a class="active" href="./index.html">Overview</a>
+        <a href="./security.html">Security &amp; Trust</a>
+        <a href="./privacy.html">Privacy Policy</a>
+        <a href="./eula.html">EULA &amp; Terms</a>
+        <a href="./support.html">Support</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <section class="card">
+        <h1>ProofPack Trust Center &amp; Documentation</h1>
+        <p class="meta">Publisher: <strong>RegOps</strong> · Platform: <strong>Atlassian Forge (Runs on Atlassian Eligible)</strong> · External Egress: <strong>None (Zero)</strong></p>
+        <p>
+          <strong>ProofPack Audit Evidence Suite for Jira</strong> collects deterministic, auditor-ready evidence packs directly inside your Atlassian Cloud site—with zero external servers, zero third-party AI APIs, and strictly read-only Jira permissions.
+        </p>
+
+        <div class="grid-2">
+          <div class="tile">
+            <h3>1. Change Management Audit Pack</h3>
+            <p>
+              Covers <strong>SOC 2 Type II (CC8.1, AT-C 205 IPE)</strong>, <strong>ISO/IEC 27001:2022 (A.8.32)</strong>, and <strong>ISO/IEC 42001:2023 (A.6.2.5)</strong>. Enforces Segregation of Duties, approval chronology, bot-approver rejection, rollback &amp; PR/CI URL checks, anti-evasion controls (post-deploy cancellation &amp; issue-type reclassification), and deterministic seeded Type II sampling.
+            </p>
+          </div>
+          <div class="tile">
+            <h3>2. Quarterly User Access Review (UAR)</h3>
+            <p>
+              Covers <strong>SOC 2 (CC6.1–6.3)</strong> and <strong>ISO/IEC 27001:2022 (A.5.18)</strong>. Captures immutable, server-sealed snapshots of global groups and project roles using strictly read-only scopes, filters noisy system bots, enforces server-side self-review blocking (<code>UAR-01</code>), and live-verifies Jira remediation ticket closure.
+            </p>
+          </div>
+          <div class="tile">
+            <h3>3. AI System Register</h3>
+            <p>
+              Covers <strong>ISO/IEC 42001:2023 (Cl. 5.3, Cl. 6.1.4, A.3.2, A.5.2–5.4, A.9.4)</strong> and <strong>EU AI Act (Regulation (EU) 2024/1689)</strong>. Maintains a persistent AI system register inside Forge KVS with Art. 5 prohibited screening checks, AIA cadence monitoring, and Jira change-ticket traceability.
+            </p>
+          </div>
+          <div class="tile">
+            <h3>4. Offline Ed25519 ZIP Attestation</h3>
+            <p>
+              Signs every exported ZIP manifest (<code>SHA256SUMS.txt</code>) server-side using a per-site Ed25519 keypair and logs every export in an append-only Forge KVS ledger. External CPA auditors without Jira access can verify archive integrity offline using the bundled <code>verify.mjs</code> script and live-observed SPKI DER fingerprint.
+            </p>
+          </div>
+        </div>
+
+        <h2>Quick Links for Marketplace &amp; Security Reviews</h2>
+        <ul>
+          <li><a href="./security.html">Security &amp; Trust Architecture</a> — Exact OAuth scopes, RBAC controls, Ed25519 threat model, and Jira permission boundaries</li>
+          <li><a href="./privacy.html">Privacy Policy</a> — Zero-egress data handling, Atlassian Forge KVS storage, retention, and zero sub-processors</li>
+          <li><a href="./eula.html">End-User License Agreement (EULA)</a> — Licensing terms, audit evidence disclaimer, and Atlassian Marketplace billing terms</li>
+          <li><a href="./support.html">Support &amp; Security Disclosure</a> — Support SLA, troubleshooting, and vulnerability reporting contact</li>
+        </ul>
+
+        <div class="callout">
+          <strong>Important Notice:</strong> ProofPack is an automated audit evidence collection and deterministic control-gap detection tool. It does not constitute formal legal, regulatory, or CPA attestation. Official Jira/JSM source records prevail.
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      &copy; 2026 RegOps · ProofPack Audit Evidence Suite ·
+      <a href="./privacy.html">Privacy Policy</a> ·
+      <a href="./security.html">Security &amp; Trust</a> ·
+      <a href="./eula.html">EULA</a> ·
+      <a href="./support.html">Support</a>
+    </div>
+  </footer>
+</body>
+</html>

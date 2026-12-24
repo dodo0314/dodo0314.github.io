@@ -96,6 +96,8 @@ export function createExportAdapter(): ExportAdapter {
     async text(content, path, mime = 'text/markdown') { const dest = target(path); dest.create(); dest.write(content); return output(path, dest, mime); },
   };
 }
+/** Native exports are files in the cache directory, which the system clears; nothing is held in memory. */
+export function releaseFiles(_files: OutputFile[]) {}
 export async function makeZip(files: OutputFile[], basename: string): Promise<OutputFile> {
   const file = new File(cache, `${uid()}-${basename}.zip`);
   file.create();

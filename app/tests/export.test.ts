@@ -111,3 +111,15 @@ test('save writes are serialized and newer edits win even during an in-flight sa
   release(); await pending; await queue.flush();
   assert.deepEqual(written, ['first', 'third']);
 });
+test('the adapter is told once whether preparation succeeded', async () => {
+  const note = { ...newNote(), blocks: [photo, video] };
+  const finished: boolean[] = [];
+  const good = { ...adapter().api, finish: (ok: boolean) => { finished.push(ok); } };
+  await prepareExport([note], defaultOptions, good);
+  await prepareBackup([note], good);
+  const bad = { ...good, frame: async () => { throw new Error('seek failed'); }, original: async () => { throw new Error('missing'); } };
+  await assert.rejects(prepareExport([note], defaultOptions, bad), /seek failed/);
+  await assert.rejects(prepareBackup([note], bad), /missing/);
+  await assert.rejects(prepareExport([], defaultOptions, good), /선택해 주세요/);
+  assert.deepEqual(finished, [true, true, false, false, false]);
+});

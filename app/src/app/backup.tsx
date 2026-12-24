@@ -3,13 +3,15 @@ import { Platform, ScrollView, Text, View } from 'react-native';
 import { useNotes } from '../state/notes';
 import { bytesLabel } from '../core/model';
 import { OutputFile, prepareBackup } from '../core/export';
-import { createExportAdapter, makeZip, shareFile } from '../services/platform';
+import { createExportAdapter, makeZip, releaseFiles, shareFile } from '../services/platform';
+import { useHeldFiles } from '../state/held-files';
 import { Button, Loading, Message, s } from '../components/ui';
 import { connectOneDrive, oneDriveAccount, uploadToOneDrive } from '../services/onedrive';
 
 export default function BackupScreen() {
   const store = useNotes();
   const [file, setFile] = useState<OutputFile>();
+  const held = useHeldFiles();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
@@ -26,12 +28,13 @@ export default function BackupScreen() {
     return () => { alive = false; };
   }, []);
   async function build() {
-    setBusy(true); setError(''); setUploaded(''); setFile(undefined);
+    setBusy(true); setError(''); setUploaded(''); setFile(undefined); held.clear();
     try {
       await store.flush();
       const backup = await prepareBackup(store.notes, createExportAdapter(), setProgress);
       setProgress('원본 백업 ZIP을 만드는 중');
-      setFile(await makeZip(backup.files, backup.basename));
+      try { const packed = await makeZip(backup.files, backup.basename); held.keep([packed]); setFile(packed); }
+      finally { releaseFiles(backup.files); }
     } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)); }
     finally { setBusy(false); }
   }

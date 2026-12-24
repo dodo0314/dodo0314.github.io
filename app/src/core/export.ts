@@ -6,15 +6,28 @@ export type ExportAdapter = {
   frame(assetId: string, timeMs: number, longEdge: number, path: string): Promise<OutputFile>;
   original(assetId: string, path: string, mime: string): Promise<OutputFile>;
   text(content: string, path: string, mime?: string): Promise<OutputFile>;
+  /** Called once when preparation ends. Drops working resources, and the files made so far when it failed. */
+  finish?(succeeded: boolean): void;
 };
 export type ExportResult = { files: OutputFile[]; markdown: string; basename: string; visualCount: number; };
 const alt = (s: string) => s.replace(/[\[\]\\\r\n]/g, ' ');
 const heading = (s: string) => s.replace(/[\r\n]/g, ' ');
 
-/** Numbering belongs to the document, never to ZIP directory traversal order. */
-export async function prepareExport(
+async function finishing<T>(adapter: ExportAdapter, work: Promise<T>): Promise<T> {
+  let succeeded = false;
+  try { const result = await work; succeeded = true; return result; }
+  finally { adapter.finish?.(succeeded); }
+}
+
+export function prepareExport(
   notes: Note[], options: ExportOptions, adapter: ExportAdapter,
   progress: (message: string) => void = () => {},
+): Promise<ExportResult> {
+  return finishing(adapter, buildExport(notes, options, adapter, progress));
+}
+/** Numbering belongs to the document, never to ZIP directory traversal order. */
+async function buildExport(
+  notes: Note[], options: ExportOptions, adapter: ExportAdapter, progress: (message: string) => void,
 ): Promise<ExportResult> {
   if (!notes.length) throw new Error('내보낼 기록을 선택해 주세요.');
   const files: OutputFile[] = [];
@@ -78,8 +91,13 @@ export async function prepareExport(
 export type BackupResult = { files: OutputFile[]; basename: string; mediaCount: number };
 
 /** Full-fidelity archive for recovery, independent of AI export settings. */
-export async function prepareBackup(
+export function prepareBackup(
   notes: Note[], adapter: ExportAdapter, progress: (message: string) => void = () => {},
+): Promise<BackupResult> {
+  return finishing(adapter, buildBackup(notes, adapter, progress));
+}
+async function buildBackup(
+  notes: Note[], adapter: ExportAdapter, progress: (message: string) => void,
 ): Promise<BackupResult> {
   if (!notes.length) throw new Error('백업할 기록이 없습니다.');
   const ordered = [...notes].sort((a, b) => a.createdAt.localeCompare(b.createdAt));

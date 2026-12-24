@@ -5,6 +5,7 @@ import { useNotes } from '../state/notes';
 import { bytesLabel, defaultOptions, ExportOptions, mediaCounts, noteTitle } from '../core/model';
 import { ExportResult, OutputFile, prepareExport } from '../core/export';
 import { createExportAdapter, makeZip, shareFile } from '../services/platform';
+import { useHeldFiles } from '../state/held-files';
 import { Button, colors, Loading, Message, s, Tag } from '../components/ui';
 
 export default function ExportScreen() {
@@ -19,14 +20,16 @@ export default function ExportScreen() {
   const [progress, setProgress] = useState('');
   const [error, setError] = useState('');
   const autoStarted = useRef(false);
+  const held = useHeldFiles();
   async function prepare() {
     setBusy(true); setError(''); setProgress('기록 준비 중');
     try {
       await store.flush();
       const prepared = await prepareExport(notes, options, createExportAdapter(), setProgress);
-      if (prepared.files.length > 1) { setProgress('파일을 하나로 묶는 중'); setZip(await makeZip(prepared.files, prepared.basename)); }
+      held.keep(prepared.files);
+      if (prepared.files.length > 1) { setProgress('파일을 하나로 묶는 중'); const packed = await makeZip(prepared.files, prepared.basename); held.keep([packed]); setZip(packed); }
       setResult(prepared);
-    } catch (error) { setError(error instanceof Error ? error.message : String(error)); }
+    } catch (error) { held.clear(); setError(error instanceof Error ? error.message : String(error)); }
     finally { setBusy(false); }
   }
   useEffect(() => {
@@ -46,7 +49,7 @@ export default function ExportScreen() {
       <View style={[s.card, { gap: 16 }]}><Text style={s.heading}>{zip ? `${result.basename}.zip` : `${result.basename}.md`}</Text><Text style={s.muted}>마크다운 1개{result.visualCount ? ` · 이미지 ${result.visualCount}개` : ''} · {bytesLabel(zip?.size || result.files[0].size)}</Text><Button label={zip ? 'ZIP 저장 / 공유' : 'MD 저장 / 공유'} onPress={() => void share(zip || { ...result.files[0], path: `${result.basename}.md` })}/></View>
       {zip && <><View style={s.gap}/><Message message="ZIP 안의 첨부를 AI가 자동으로 보는지는 서비스마다 달라요. 지원하지 않으면 아래 파일들을 개별 첨부하고, 기록.md의 순서로 읽어 달라고 요청하세요."/><Text style={[s.heading, { marginTop: 26, marginBottom: 12 }]}>개별 파일로 건네기</Text>{result.files.map(file => <View key={file.path} style={[s.card, { padding: 14, marginBottom: 8 }]}><View style={s.between}><View style={{ flex: 1 }}><Text numberOfLines={2} style={[s.text, { fontSize: 13 }]}>{file.path}</Text><Text style={s.muted}>{bytesLabel(file.size)}</Text></View><Button small secondary label="저장 / 공유" onPress={() => void share(file)}/></View></View>)}</>}
       <Text style={[s.heading, { marginTop: 24, marginBottom: 12 }]}>마크다운 미리보기</Text><View style={s.card}><Text selectable style={{ fontFamily: 'monospace', fontSize: 12, lineHeight: 21, color: colors.ink }}>{result.markdown}</Text></View>
-      {counts.total > 0 && <View style={{ marginTop: 20 }}><Button secondary label="설정 바꾸기" onPress={() => { setResult(undefined); setZip(undefined); }}/></View>}
+      {counts.total > 0 && <View style={{ marginTop: 20 }}><Button secondary label="설정 바꾸기" onPress={() => { held.clear(); setResult(undefined); setZip(undefined); }}/></View>}
     </> : counts.total > 0 ? <>
       {counts.images > 0 && <View style={[s.card, { marginBottom: 14, gap: 15 }]}><View style={s.between}><View style={{ flex: 1 }}><Text style={s.text}>사진 원본도 포함</Text><Text style={s.muted}>AI용 사진 외에 원본 파일을 추가합니다</Text></View><Switch accessibilityLabel="사진 원본도 포함" value={options.originalImages} onValueChange={originalImages => setOptions({ ...options, originalImages })} trackColor={{ true: colors.green }}/></View></View>}
       <View style={[s.row, { marginBottom: 20 }]}>{counts.images > 0 && <Tag>사진 {counts.images}</Tag>}{counts.videos > 0 && <Tag>영상 {counts.videos}</Tag>}</View>

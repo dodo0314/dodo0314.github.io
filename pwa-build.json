@@ -1,7 +1,7 @@
 {
-  "version": "32c64cfa88b42318",
+  "version": "d66bb95d29d80ea6",
   "assets": [
-    "/_expo/static/js/web/entry-6e3766f6434644f21fb62870015aa66d.js",
+    "/_expo/static/js/web/entry-918ecdcdecb9deff7431389deec4d3b0.js",
     "/assets/node_modules/expo-router/assets/arrow_down.017bc6ba3fc25503e5eb5e53826d48a8.png",
     "/assets/node_modules/expo-router/assets/error.d1ea1496f9057eb392d5bbf3732a61b7.png",
     "/assets/node_modules/expo-router/assets/file.19eeb73b9593a38f8e9f418337fc7d10.png",
@@ -28,5 +28,5 @@
     "/manifest.webmanifest",
     "/metadata.json"
   ],
-  "totalBytes": 1712781
+  "totalBytes": 1713901
 }

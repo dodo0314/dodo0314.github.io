@@ -22,7 +22,11 @@ export async function listNotes(): Promise<Note[]> { return operation('notes', '
 export async function saveNote(note: Note) { await operation('notes', 'readwrite', store => store.put(note)); }
 export async function deleteNote(note: Note) {
   await operation('notes', 'readwrite', store => store.delete(note.id));
-  for (const block of note.blocks) if (block.type !== 'text') await operation('media', 'readwrite', store => store.delete(block.assetId));
+  for (const block of note.blocks) if (block.type !== 'text') {
+    await operation('media', 'readwrite', store => store.delete(block.assetId));
+    const uri = urls.get(block.assetId);
+    if (uri) { URL.revokeObjectURL(uri); urls.delete(block.assetId); }
+  }
 }
 const urls = new Map<string, string>();
 async function assetBlob(id: string): Promise<Blob> {
@@ -34,6 +38,7 @@ export async function assetUri(id: string) {
   if (!urls.has(id)) urls.set(id, URL.createObjectURL(await assetBlob(id)));
   return urls.get(id)!;
 }
+function closeVideo(video: HTMLVideoElement) { video.removeAttribute('src'); video.load(); }
 function waitFor(element: HTMLMediaElement, event: string) {
   return new Promise<void>((resolve, reject) => {
     const finish = (error?: Error) => { clearTimeout(timer); element.removeEventListener(event, done); element.removeEventListener('error', fail); if (error) reject(error); else resolve(); };
@@ -76,7 +81,7 @@ export async function pickMedia(type: 'image' | 'video'): Promise<MediaBlock[]> 
     try {
       let width: number, height: number, durationMs = 0;
       if (type === 'image') { const image = await loadImage(uri); width = image.naturalWidth; height = image.naturalHeight; }
-      else { const video = await loadVideo(uri); width = video.videoWidth; height = video.videoHeight; durationMs = Math.round(video.duration * 1000); video.removeAttribute('src'); video.load(); }
+      else { const video = await loadVideo(uri); width = video.videoWidth; height = video.videoHeight; durationMs = Math.round(video.duration * 1000); closeVideo(video); }
       await operation('media', 'readwrite', store => store.put(file, id));
       imported.push({ id: uid(), type, assetId: id, name: file.name, mime: file.type, caption: '', width, height, durationMs, size: file.size, included: true });
     } finally { URL.revokeObjectURL(uri); }
@@ -91,6 +96,10 @@ function output(blob: Blob, path: string): OutputFile {
   const uri = URL.createObjectURL(blob); outputs.set(uri, blob);
   return { path, uri, mime: blob.type, size: blob.size };
 }
+/** Exported files stay in memory until released. Call when a screen no longer offers them. */
+export function releaseFiles(files: OutputFile[]) {
+  for (const { uri } of files) if (outputs.delete(uri)) URL.revokeObjectURL(uri);
+}
 async function canvasImage(source: CanvasImageSource, width: number, height: number, edge: number, path: string) {
   const canvas = document.createElement('canvas');
   Object.assign(canvas, fitSize(width, height, edge));
@@ -102,17 +111,25 @@ async function canvasImage(source: CanvasImageSource, width: number, height: num
   return output(blob, path);
 }
 export function createExportAdapter(): ExportAdapter {
+  const made: OutputFile[] = [];
+  const keep = (file: OutputFile) => { made.push(file); return file; };
+  // Frames of one video are requested in a row, so its element stays open until another video is needed.
+  let opened: { id: string; video: HTMLVideoElement } | undefined;
+  const close = () => { if (opened) closeVideo(opened.video); opened = undefined; };
+  const open = async (id: string) => {
+    if (opened?.id !== id) { close(); opened = { id, video: await loadVideo(await assetUri(id)) }; }
+    return opened!.video;
+  };
   return {
-    async image(id, edge, path) { const image = await loadImage(await assetUri(id)); return canvasImage(image, image.naturalWidth, image.naturalHeight, edge, path); },
+    async image(id, edge, path) { const image = await loadImage(await assetUri(id)); return keep(await canvasImage(image, image.naturalWidth, image.naturalHeight, edge, path)); },
     async frame(id, ms, edge, path) {
-      const video = await loadVideo(await assetUri(id));
-      try {
-        if (ms > 0) { const seek = waitFor(video, 'seeked'); video.currentTime = ms / 1000; await seek; }
-        return await canvasImage(video, video.videoWidth, video.videoHeight, edge, path);
-      } finally { video.removeAttribute('src'); video.load(); }
+      const video = await open(id);
+      if (video.currentTime !== ms / 1000) { const seek = waitFor(video, 'seeked'); video.currentTime = ms / 1000; await seek; }
+      return keep(await canvasImage(video, video.videoWidth, video.videoHeight, edge, path));
     },
-    async original(id, path) { return output(await assetBlob(id), path); },
-    async text(content, path, mime = 'text/markdown') { return output(new Blob([content], { type: mime }), path); },
+    async original(id, path) { return keep(output(await assetBlob(id), path)); },
+    async text(content, path, mime = 'text/markdown') { return keep(output(new Blob([content], { type: mime }), path)); },
+    finish(succeeded) { close(); if (!succeeded) releaseFiles(made); },
   };
 }
 export async function makeZip(files: OutputFile[], basename: string): Promise<OutputFile> {
